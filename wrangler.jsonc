@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Имя Worker в Cloudflare. При подключении Workers Builds имя проекта
+  // в Dashboard должно совпадать с этим значением.
+  "name": "modern-ecommerce-store",
+  "compatibility_date": "2026-12-01",
+  // Статический сайт (SPA): Cloudflare раздаёт собранные файлы из dist/,
+  // неизвестные пути отдают index.html.
+  //
+  // dist/ создаёт `vite build` (npm run build). Cloudflare Vite Plugin при сборке
+  // пишет dist/wrangler.json и .wrangler/deploy/config.json, и `wrangler deploy`
+  // берёт конфигурацию оттуда. Поэтому в Workers Builds сборка обязательна:
+  //   Build command:  npm run build
+  //   Deploy command: npx wrangler deploy
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

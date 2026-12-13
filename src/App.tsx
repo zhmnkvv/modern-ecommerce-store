@@ -1,0 +1,64 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { About } from "./components/About";
+import { CartDrawer } from "./components/CartDrawer";
+import { Catalog } from "./components/Catalog";
+import { CategoryTiles } from "./components/CategoryTiles";
+import { Footer } from "./components/Footer";
+import { Header } from "./components/Header";
+import { Hero } from "./components/Hero";
+import { ProductModal } from "./components/ProductModal";
+import { Toast, type ToastMessage } from "./components/Toast";
+import { useTheme } from "./hooks/useTheme";
+import type { CatalogQuery } from "./lib/catalog";
+import type { CategoryId, Product } from "./types";
+
+export default function App() {
+  const { theme, toggle } = useTheme();
+  const [query, setQuery] = useState<CatalogQuery>({ search: "", category: "all", sort: "popular" });
+  const [openProduct, setOpenProduct] = useState<Product | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const updateQuery = useCallback((patch: Partial<CatalogQuery>) => setQuery((q) => ({ ...q, ...patch })), []);
+
+  const selectCategory = (category: CategoryId) => {
+    updateQuery({ category, search: "" });
+    document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const showAdded = useCallback((product: Product, quantity = 1) => {
+    clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), text: `«${product.name}»${quantity > 1 ? ` × ${quantity}` : ""} в корзине` });
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const closeProduct = useCallback(() => setOpenProduct(null), []);
+  const closeCart = useCallback(() => setCartOpen(false), []);
+  const openCart = () => {
+    setToast(null);
+    setCartOpen(true);
+  };
+
+  return (
+    <>
+      <a href="#catalog" className="skip-link">
+        Перейти к каталогу
+      </a>
+      <Header theme={theme} onToggleTheme={toggle} onOpenCart={openCart} />
+      <main id="top">
+        <Hero />
+        <CategoryTiles onSelect={selectCategory} />
+        <Catalog query={query} onQueryChange={updateQuery} onOpenProduct={setOpenProduct} onAdded={showAdded} />
+        <About />
+      </main>
+      <Footer />
+
+      <ProductModal product={openProduct} onClose={closeProduct} onAdded={showAdded} />
+      <CartDrawer open={cartOpen} onClose={closeCart} />
+      <Toast message={toast} onOpenCart={openCart} />
+    </>
+  );
+}
