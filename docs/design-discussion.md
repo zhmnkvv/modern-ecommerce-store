@@ -7,6 +7,7 @@
 - Репозиторий: https://github.com/zhmnkvv/modern-ecommerce-store
 - Сайт: https://modern-ecommerce-store.ai-assistant-bot.workers.dev/
 - Дата обсуждения: 17.12.2026
+- Дословная переписка: [claude-chat.md](claude-chat.md)
 
 ---
 
