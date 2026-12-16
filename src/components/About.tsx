@@ -25,13 +25,13 @@ export function About() {
     <section id="about" className="section container" aria-labelledby="about-title">
       <div className="section-head">
         <h2 id="about-title">О магазине</h2>
-        <p className="muted">Небольшая обжарочная и магазин для тех, кто любит заваривать сам</p>
+        <p className="muted">Как мы работаем</p>
       </div>
       <ul className="feature-grid">
         {features.map(({ icon: Icon, title, text }) => (
           <li key={title} className="feature">
             <span className="feature-icon">
-              <Icon width={22} height={22} />
+              <Icon width={20} height={20} />
             </span>
             <h3>{title}</h3>
             <p className="muted">{text}</p>

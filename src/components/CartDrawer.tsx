@@ -6,6 +6,7 @@ import { useCart } from "../state/CartContext";
 import { BagIcon, CloseIcon, TrashIcon } from "./Icons";
 import { ProductImage } from "./ProductImage";
 import { QuantityStepper } from "./QuantityStepper";
+import type { CartItem } from "../types";
 
 interface CartDrawerProps {
   open: boolean;
@@ -14,12 +15,25 @@ interface CartDrawerProps {
 
 export function CartDrawer({ open, onClose }: CartDrawerProps) {
   const { ref, onBackdropClick } = useDialog(open, onClose);
-  const { lines, count, subtotal, delivery, total, untilFreeDelivery, dispatch } = useCart();
+  const { items, lines, count, subtotal, delivery, total, untilFreeDelivery, dispatch } = useCart();
   const [ordered, setOrdered] = useState(false);
+  // Содержимое корзины до очистки — чтобы очистку можно было отменить.
+  const [cleared, setCleared] = useState<CartItem[] | null>(null);
 
   const close = () => {
     setOrdered(false);
+    setCleared(null);
     onClose();
+  };
+
+  const clearCart = () => {
+    setCleared(items);
+    dispatch({ type: "clear" });
+  };
+
+  const undoClear = () => {
+    if (cleared) dispatch({ type: "replace", items: cleared });
+    setCleared(null);
   };
 
   const progress = Math.min(100, Math.round((subtotal / FREE_DELIVERY_FROM) * 100));
@@ -56,6 +70,14 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
             <a href="#catalog" className="btn btn-primary" onClick={close}>
               Перейти в каталог
             </a>
+            {cleared && cleared.length > 0 && (
+              <p className="undo-note" role="status">
+                <span>Корзина очищена</span>
+                <button type="button" className="btn btn-sm btn-secondary" onClick={undoClear}>
+                  Вернуть товары
+                </button>
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -131,7 +153,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
               >
                 Оформить заказ
               </button>
-              <button type="button" className="btn btn-text btn-block" onClick={() => dispatch({ type: "clear" })}>
+              <button type="button" className="btn btn-text btn-block" onClick={clearCart}>
                 Очистить корзину
               </button>
             </footer>

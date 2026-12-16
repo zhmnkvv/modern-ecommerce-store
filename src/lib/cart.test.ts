@@ -41,6 +41,29 @@ describe("cartReducer", () => {
   });
 });
 
+describe("cartReducer: replace (отмена очистки)", () => {
+  it("восстанавливает сохранённое содержимое корзины", () => {
+    const saved = [
+      { productId: a.id, quantity: 2 },
+      { productId: b.id, quantity: 1 },
+    ];
+    const cleared = cartReducer(saved, { type: "clear" });
+    expect(cleared).toEqual([]);
+    expect(cartReducer(cleared, { type: "replace", items: saved })).toEqual(saved);
+  });
+
+  it("отбрасывает нулевые количества и ограничивает сверху", () => {
+    const res = cartReducer([], {
+      type: "replace",
+      items: [
+        { productId: a.id, quantity: 0 },
+        { productId: b.id, quantity: 500 },
+      ],
+    });
+    expect(res).toEqual([{ productId: b.id, quantity: MAX_QUANTITY }]);
+  });
+});
+
 describe("summarizeCart", () => {
   it("считает пустую корзину", () => {
     const s = summarizeCart([], products);

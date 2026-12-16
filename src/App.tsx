@@ -6,6 +6,7 @@ import { CategoryTiles } from "./components/CategoryTiles";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
+import { MiniCartBar } from "./components/MiniCartBar";
 import { ProductModal } from "./components/ProductModal";
 import { Toast, type ToastMessage } from "./components/Toast";
 import { useTheme } from "./hooks/useTheme";
@@ -55,8 +56,9 @@ export default function App() {
         <About />
       </main>
       <Footer />
+      <MiniCartBar onOpenCart={openCart} hidden={cartOpen} />
 
-      <ProductModal product={openProduct} onClose={closeProduct} onAdded={showAdded} />
+      <ProductModal product={openProduct} onClose={closeProduct} onAdded={showAdded} onOpenProduct={setOpenProduct} />
       <CartDrawer open={cartOpen} onClose={closeCart} />
       <Toast message={toast} onOpenCart={openCart} />
     </>

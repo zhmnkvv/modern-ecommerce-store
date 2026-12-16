@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { products } from "../data/products";
-import { queryProducts } from "./catalog";
+import { getRelated, queryProducts } from "./catalog";
 import { formatPrice, pluralize } from "./format";
 
 describe("queryProducts", () => {
@@ -35,6 +35,21 @@ describe("queryProducts", () => {
   it("у каждого товара уникальный id и своя фотография", () => {
     expect(new Set(products.map((p) => p.id)).size).toBe(products.length);
     expect(new Set(products.map((p) => p.image)).size).toBe(products.length);
+  });
+});
+
+describe("getRelated", () => {
+  it("к кофе предлагает оборудование, без самого товара и не больше лимита", () => {
+    const coffee = products.find((p) => p.category === "coffee")!;
+    const related = getRelated(coffee, products);
+    expect(related).toHaveLength(3);
+    expect(related.every((p) => p.id !== coffee.id)).toBe(true);
+    expect(related[0].category).toBe("brewing");
+  });
+
+  it("к чаю предлагает чай и посуду", () => {
+    const tea = products.find((p) => p.category === "tea")!;
+    expect(getRelated(tea, products, 5).every((p) => p.category === "tea" || p.category === "tableware")).toBe(true);
   });
 });
 

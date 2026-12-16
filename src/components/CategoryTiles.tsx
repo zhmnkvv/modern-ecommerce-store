@@ -16,7 +16,7 @@ export function CategoryTiles({ onSelect }: { onSelect: (id: CategoryId) => void
           return (
             <li key={c.id}>
               <button type="button" className="category-tile" onClick={() => onSelect(c.id)}>
-                <ProductImage photoId={c.image} alt="" sizes="(min-width: 960px) 25vw, 50vw" widths={[320, 480, 640]} />
+                <ProductImage photoId={c.image} alt="" sizes="(min-width: 600px) 25vw, 148px" widths={[320, 480, 640]} />
                 <span className="category-info">
                   <span className="category-name">{c.name}</span>
                   <span className="category-meta">

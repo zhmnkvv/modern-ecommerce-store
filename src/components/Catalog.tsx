@@ -1,9 +1,10 @@
-import { useDeferredValue, useMemo } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { categories, products } from "../data/products";
 import { queryProducts, sortLabels, type CatalogQuery } from "../lib/catalog";
 import { pluralize } from "../lib/format";
 import type { Product, SortOption } from "../types";
-import { CloseIcon, SearchIcon } from "./Icons";
+import { FilterSheet } from "./FilterSheet";
+import { CloseIcon, FilterIcon, SearchIcon } from "./Icons";
 import { ProductCard } from "./ProductCard";
 
 interface CatalogProps {
@@ -14,6 +15,9 @@ interface CatalogProps {
 }
 
 export function Catalog({ query, onQueryChange, onOpenProduct, onAdded }: CatalogProps) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const closeFilters = useCallback(() => setFiltersOpen(false), []);
+
   // Откладываем пересчёт при наборе текста, чтобы ввод оставался плавным.
   const deferredSearch = useDeferredValue(query.search);
   const results = useMemo(
@@ -23,23 +27,22 @@ export function Catalog({ query, onQueryChange, onOpenProduct, onAdded }: Catalo
 
   const chips = [{ id: "all" as const, name: "Все" }, ...categories];
   const isFiltered = query.search.trim() !== "" || query.category !== "all";
+  const activeFilters = (query.category !== "all" ? 1 : 0) + (query.sort !== "popular" ? 1 : 0);
 
   return (
     <section id="catalog" className="section container" aria-labelledby="catalog-title">
       <div className="section-head">
         <h2 id="catalog-title">Каталог</h2>
-        <p className="muted" aria-live="polite">
-          {results.length} {pluralize(results.length, ["товар", "товара", "товаров"])}
-        </p>
       </div>
 
-      <div className="toolbar">
+      {/* На телефоне панель «прилипает» под шапкой: поиск всегда под рукой */}
+      <div className="catalog-bar">
         <label className="search">
           <SearchIcon className="search-icon" />
           <span className="visually-hidden">Поиск товаров</span>
           <input
             type="search"
-            placeholder="Поиск: эфиопия, френч-пресс, матча…"
+            placeholder="Поиск по каталогу"
             value={query.search}
             onChange={(e) => onQueryChange({ search: e.target.value })}
             autoComplete="off"
@@ -51,6 +54,17 @@ export function Catalog({ query, onQueryChange, onOpenProduct, onAdded }: Catalo
             </button>
           )}
         </label>
+
+        <button
+          type="button"
+          className="filter-btn"
+          onClick={() => setFiltersOpen(true)}
+          aria-label={activeFilters ? `Фильтры, активно: ${activeFilters}` : "Фильтры"}
+        >
+          <FilterIcon width={18} height={18} />
+          <span>Фильтры</span>
+          {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
+        </button>
 
         <label className="sort">
           <span className="visually-hidden">Сортировка</span>
@@ -78,6 +92,10 @@ export function Catalog({ query, onQueryChange, onOpenProduct, onAdded }: Catalo
         ))}
       </div>
 
+      <p className="results-meta" aria-live="polite">
+        {results.length} {pluralize(results.length, ["товар", "товара", "товаров"])}
+      </p>
+
       {results.length > 0 ? (
         <ul className="product-grid">
           {results.map((p) => (
@@ -92,12 +110,20 @@ export function Catalog({ query, onQueryChange, onOpenProduct, onAdded }: Catalo
           <h3>Ничего не нашлось</h3>
           <p className="muted">Попробуйте изменить запрос или выбрать другую категорию.</p>
           {isFiltered && (
-            <button type="button" className="btn btn-ghost" onClick={() => onQueryChange({ search: "", category: "all" })}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onQueryChange({ search: "", category: "all" })}>
               Сбросить фильтры
             </button>
           )}
         </div>
       )}
+
+      <FilterSheet
+        open={filtersOpen}
+        onClose={closeFilters}
+        query={query}
+        onQueryChange={onQueryChange}
+        resultCount={results.length}
+      />
     </section>
   );
 }

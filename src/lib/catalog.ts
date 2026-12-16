@@ -14,6 +14,23 @@ export const sortLabels: Record<SortOption, string> = {
   name: "По названию",
 };
 
+/** Какие категории дополняют товар: к кофе — оборудование, к оборудованию — кофе и т. д. */
+const complements: Record<CategoryId, CategoryId[]> = {
+  coffee: ["brewing", "tableware"],
+  brewing: ["coffee", "brewing"],
+  tableware: ["coffee", "tableware"],
+  tea: ["tea", "tableware"],
+};
+
+/** «С этим берут»: самые популярные товары из дополняющих категорий, без самого товара. */
+export function getRelated(product: Product, all: Product[], limit = 3): Product[] {
+  const order = complements[product.category];
+  return all
+    .filter((p) => p.id !== product.id && order.includes(p.category))
+    .sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category) || b.popularity - a.popularity)
+    .slice(0, limit);
+}
+
 function normalize(text: string): string {
   return text.toLowerCase().replace(/ё/g, "е").trim();
 }

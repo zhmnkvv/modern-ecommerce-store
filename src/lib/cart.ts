@@ -8,7 +8,9 @@ export type CartAction =
   | { type: "add"; productId: string; quantity?: number }
   | { type: "remove"; productId: string }
   | { type: "setQuantity"; productId: string; quantity: number }
-  | { type: "clear" };
+  | { type: "clear" }
+  /** Полная замена содержимого — для отмены очистки корзины. */
+  | { type: "replace"; items: CartItem[] };
 
 const clamp = (n: number) => Math.min(MAX_QUANTITY, Math.max(0, Math.floor(n)));
 
@@ -34,6 +36,10 @@ export function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
     }
     case "clear":
       return [];
+    case "replace":
+      return action.items
+        .map((i) => ({ productId: i.productId, quantity: clamp(i.quantity) }))
+        .filter((i) => i.quantity > 0);
   }
 }
 

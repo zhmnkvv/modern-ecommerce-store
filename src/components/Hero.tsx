@@ -1,51 +1,46 @@
-import { products } from "../data/products";
 import { FREE_DELIVERY_FROM } from "../lib/cart";
 import { formatPrice } from "../lib/format";
-import { ArrowRightIcon } from "./Icons";
+import { ArrowRightIcon, FlameIcon, TruckIcon } from "./Icons";
 import { ProductImage } from "./ProductImage";
 
 export function Hero() {
   return (
     <section className="hero container" aria-labelledby="hero-title">
       <div className="hero-text">
-        <p className="eyebrow">Обжариваем каждую неделю</p>
-        <h1 id="hero-title">Хороший кофе начинается дома</h1>
+        <span className="caption">Обжариваем каждую неделю</span>
+        <h1 id="hero-title">
+          Хороший кофе <em>начинается</em> дома
+        </h1>
         <p className="hero-lead">
-          Свежеобжаренные зёрна, чай и продуманное оборудование для заваривания — всё, чтобы утренняя чашка была
-          как в любимой кофейне.
+          Свежеобжаренные зёрна, чай и оборудование для заваривания — чтобы утренняя чашка была как в любимой кофейне.
         </p>
         <div className="hero-actions">
           <a href="#catalog" className="btn btn-primary btn-lg">
-            Перейти в каталог <ArrowRightIcon width={18} height={18} />
+            Смотреть каталог <ArrowRightIcon width={18} height={18} />
           </a>
-          <a href="#categories" className="btn btn-ghost btn-lg">
-            Категории
+          <a href="#about" className="btn btn-ghost">
+            Как мы работаем
           </a>
         </div>
-        <dl className="hero-stats">
-          <div>
-            <dt>Товаров</dt>
-            <dd>{products.length}</dd>
-          </div>
-          <div>
-            <dt>Доставка</dt>
-            <dd>1–3 дня</dd>
-          </div>
-          <div>
-            <dt>Бесплатно от</dt>
-            <dd>{formatPrice(FREE_DELIVERY_FROM)}</dd>
-          </div>
-        </dl>
+        <ul className="hero-points">
+          <li>
+            <FlameIcon width={16} height={16} /> Обжарка не старше недели
+          </li>
+          <li>
+            <TruckIcon width={16} height={16} /> Бесплатно от {formatPrice(FREE_DELIVERY_FROM)}
+          </li>
+        </ul>
       </div>
-      <div className="hero-media">
+      <figure className="hero-figure">
         <ProductImage
           photoId="photo-1741170112939-e972f019c81d"
           alt="Кофемолка и оборудование для пуровера на столе"
-          sizes="(min-width: 960px) 46vw, 100vw"
-          widths={[480, 800, 1200]}
+          sizes="(min-width: 960px) 54vw, 100vw"
+          widths={[480, 800, 1200, 1600]}
           priority
         />
-      </div>
+        <figcaption>Ручная кофемолка и пуровер — набор для медленного утра.</figcaption>
+      </figure>
     </section>
   );
 }
