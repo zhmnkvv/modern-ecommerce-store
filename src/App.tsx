@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { About } from "./components/About";
 import { CartDrawer } from "./components/CartDrawer";
+import { ConsultantDrawer } from "./components/ConsultantDrawer";
 import { Catalog } from "./components/Catalog";
 import { CategoryTiles } from "./components/CategoryTiles";
 import { Footer } from "./components/Footer";
@@ -18,6 +19,7 @@ export default function App() {
   const [query, setQuery] = useState<CatalogQuery>({ search: "", category: "all", sort: "popular" });
   const [openProduct, setOpenProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [consultantOpen, setConsultantOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -38,6 +40,7 @@ export default function App() {
 
   const closeProduct = useCallback(() => setOpenProduct(null), []);
   const closeCart = useCallback(() => setCartOpen(false), []);
+  const closeConsultant = useCallback(() => setConsultantOpen(false), []);
   const openCart = () => {
     setToast(null);
     setCartOpen(true);
@@ -48,7 +51,12 @@ export default function App() {
       <a href="#catalog" className="skip-link">
         Перейти к каталогу
       </a>
-      <Header theme={theme} onToggleTheme={toggle} onOpenCart={openCart} />
+      <Header
+        theme={theme}
+        onToggleTheme={toggle}
+        onOpenCart={openCart}
+        onOpenConsultant={() => setConsultantOpen(true)}
+      />
       <main id="top">
         <Hero />
         <CategoryTiles onSelect={selectCategory} />
@@ -60,6 +68,7 @@ export default function App() {
 
       <ProductModal product={openProduct} onClose={closeProduct} onAdded={showAdded} onOpenProduct={setOpenProduct} />
       <CartDrawer open={cartOpen} onClose={closeCart} />
+      <ConsultantDrawer open={consultantOpen} onClose={closeConsultant} />
       <Toast message={toast} onOpenCart={openCart} />
     </>
   );

@@ -127,7 +127,20 @@ export const FilterIcon = (p: IconProps) => (
   </Icon>
 );
 
-export const CheckIcon =(p: IconProps) => (
+export const ChatIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5Z" />
+    <path d="M9 10h7M9 13.5h4.5" />
+  </Icon>
+);
+
+export const SendIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Icon>
+);
+
+export const CheckIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="m5 12 5 5 9-10" />
   </Icon>

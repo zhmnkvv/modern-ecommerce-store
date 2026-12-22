@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Theme } from "../hooks/useTheme";
 import { useCart } from "../state/CartContext";
-import { BagIcon, CloseIcon, MenuIcon, MoonIcon, SunIcon } from "./Icons";
+import { BagIcon, ChatIcon, CloseIcon, MenuIcon, MoonIcon, SunIcon } from "./Icons";
 
 const navLinks = [
   { href: "#catalog", label: "Каталог" },
@@ -13,6 +13,7 @@ interface HeaderProps {
   theme: Theme;
   onToggleTheme: () => void;
   onOpenCart: () => void;
+  onOpenConsultant: () => void;
 }
 
 export function Logo() {
@@ -28,7 +29,7 @@ export function Logo() {
   );
 }
 
-export function Header({ theme, onToggleTheme, onOpenCart }: HeaderProps) {
+export function Header({ theme, onToggleTheme, onOpenCart, onOpenConsultant }: HeaderProps) {
   const { count } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -70,6 +71,11 @@ export function Header({ theme, onToggleTheme, onOpenCart }: HeaderProps) {
         </nav>
 
         <div className="header-actions">
+          <button type="button" className="consultant-btn" onClick={onOpenConsultant} aria-haspopup="dialog">
+            <ChatIcon />
+            <span>Консультант</span>
+          </button>
+
           <button
             type="button"
             className="icon-btn"
