@@ -1703,6 +1703,26 @@ dialog::backdrop {
   }
 }
 
+.chat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-caption);
+}
+
+.chat-bar .btn {
+  flex: none;
+  padding: 0;
+}
+
+.chat-bar .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .chat {
   /* Скрытые подписи внутри не должны растягивать область прокрутки окна */
   position: relative;

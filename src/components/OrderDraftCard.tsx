@@ -1,12 +1,12 @@
-import { useReducer, useRef } from "react";
+import { useRef } from "react";
 import { formatPrice } from "../lib/format";
 import {
   canCancel,
   canConfirm,
   confirmationBody,
-  draftReducer,
   type AcceptedOrder,
   type DraftEvent,
+  type DraftState,
   type OrderDraft,
   type OrderTotals,
 } from "../lib/order";
@@ -65,21 +65,22 @@ export function OrderLines({ order }: { order: OrderTotals }) {
 
 interface OrderDraftCardProps {
   draft: OrderDraft;
+  state: DraftState;
+  onEvent: (event: DraftEvent) => void;
   /** Консультант уже подготовил следующий черновик: этот подтверждать нельзя. */
   replaced: boolean;
   onBackToChat: () => void;
 }
 
-export function OrderDraftCard({ draft, replaced, onBackToChat }: OrderDraftCardProps) {
-  const [state, dispatch] = useReducer(draftReducer, { status: "draft" });
+export function OrderDraftCard({ draft, state, onEvent, replaced, onBackToChat }: OrderDraftCardProps) {
   // Второй клик может прийти раньше перерисовки, поэтому блокируем его сразу.
   const busy = useRef(false);
 
   const confirm = async () => {
     if (busy.current || !canConfirm(state)) return;
     busy.current = true;
-    dispatch({ type: "confirm" });
-    dispatch(await confirmOrder(draft));
+    onEvent({ type: "confirm" });
+    onEvent(await confirmOrder(draft));
     busy.current = false;
   };
 
@@ -128,7 +129,7 @@ export function OrderDraftCard({ draft, replaced, onBackToChat }: OrderDraftCard
             {sending ? "Проверяем…" : "Подтвердить"}
           </button>
         )}
-        <button type="button" className="btn btn-secondary" disabled={!canCancel(state)} onClick={() => dispatch({ type: "cancel" })}>
+        <button type="button" className="btn btn-secondary" disabled={!canCancel(state)} onClick={() => onEvent({ type: "cancel" })}>
           Отменить
         </button>
       </div>

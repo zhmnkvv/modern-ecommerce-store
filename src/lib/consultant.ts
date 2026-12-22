@@ -1,15 +1,17 @@
-import type { OrderDraft, OrderTotals } from "./order";
+import type { OrderDraft, OrderItem, OrderTotals } from "./order";
 
 /** Договор между панелью консультанта и Worker: лимиты и форма ответа API. */
 
 export const MAX_QUESTION_LENGTH = 500;
-/** Сколько последних реплик диалога (вопросы и ответы) получает модель. */
-export const MAX_HISTORY_MESSAGES = 6;
+/** Сколько последних сообщений разговора видит модель, считая новый вопрос. */
+export const MAX_CONTEXT_MESSAGES = 10;
 export const MAX_HISTORY_TEXT_LENGTH = 2000;
 
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  /** Состав неподтверждённого черновика под этим ответом. */
+  draft?: OrderItem[];
 }
 
 /** Один фактический вызов функции. Записи создаёт только Worker после выполнения. */
@@ -55,7 +57,7 @@ export function validateQuestion(question: unknown): string | null {
 export function sanitizeHistory(history: unknown): ChatMessage[] {
   if (!Array.isArray(history)) return [];
   return history
-    .slice(-MAX_HISTORY_MESSAGES)
+    .slice(-(MAX_CONTEXT_MESSAGES - 1))
     .filter(
       (m): m is ChatMessage =>
         typeof m === "object" &&
@@ -64,5 +66,10 @@ export function sanitizeHistory(history: unknown): ChatMessage[] {
         typeof m.content === "string" &&
         m.content.trim() !== "",
     )
-    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_HISTORY_TEXT_LENGTH) }));
+    .map((m) => ({
+      role: m.role,
+      content: m.content.slice(0, MAX_HISTORY_TEXT_LENGTH),
+      // Состав проверяется по каталогу перед использованием (worker/context.ts).
+      ...(m.role === "assistant" && Array.isArray(m.draft) ? { draft: m.draft } : {}),
+    }));
 }

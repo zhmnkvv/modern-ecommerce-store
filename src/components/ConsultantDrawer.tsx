@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useDialog } from "../hooks/useDialog";
 import {
-  MAX_HISTORY_MESSAGES,
+  MAX_CONTEXT_MESSAGES,
   MAX_QUESTION_LENGTH,
   validateQuestion,
   type ChatMessage,
@@ -9,28 +9,25 @@ import {
   type ConsultantReply,
   type ToolLogEntry,
 } from "../lib/consultant";
-import { pluralize } from "../lib/format";
-import type { OrderDraft } from "../lib/order";
+import {
+  contextFor,
+  conversationReducer,
+  emptyConversation,
+  isAwaitingReply,
+  isBusy,
+  lastDraftTurn,
+  type Answer,
+} from "../lib/conversation";
+import { formatPrice, pluralize } from "../lib/format";
 import { ChatIcon, CloseIcon, SendIcon } from "./Icons";
 import { OrderDraftCard, OrderLines } from "./OrderDraftCard";
-
-interface Turn {
-  id: number;
-  question: string;
-  answer?: string;
-  error?: string;
-  /** undefined — сервер ещё не прислал журнал. */
-  log?: ToolLogEntry[];
-  draft?: OrderDraft;
-  corrected?: true;
-}
 
 const examples = ["Что подарить любителю кофе до 10 000 ₸?", "Какой чай у вас есть?", "Собери заказ: 2 зелёных листовых чая и френч-пресс 800 мл"];
 
 const REQUEST_TIMEOUT = 90_000;
 
 /** Вопрос серверу. Сетевые сбои превращаются в понятный текст ошибки. */
-async function ask(question: string, history: ChatMessage[]): Promise<Omit<Turn, "id" | "question">> {
+async function ask(question: string, history: ChatMessage[]): Promise<Answer> {
   try {
     const res = await fetch("/api/consultant", {
       method: "POST",
@@ -87,43 +84,44 @@ function ToolLog({ log }: { log: ToolLogEntry[] }) {
 
 export function ConsultantDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { ref, onBackdropClick } = useDialog(open, onClose);
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [conversation, dispatch] = useReducer(conversationReducer, emptyConversation);
+  const { turns, accepted } = conversation;
   const [draft, setDraft] = useState("");
-  const [pending, setPending] = useState(false);
+  const pending = isAwaitingReply(conversation);
+  const busy = isBusy(conversation);
   const chatRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const last = turns.at(-1);
 
   // Новый вопрос или ответ — показываем начало последней реплики. Прокручиваем
   // только список: scrollIntoView сдвинул бы и саму панель.
   useEffect(() => {
     const chat = chatRef.current;
-    const last = chat?.lastElementChild;
-    if (chat && last instanceof HTMLElement) chat.scrollTo({ top: last.offsetTop - 16 });
-  }, [turns]);
+    const item = chat?.lastElementChild;
+    if (chat && item instanceof HTMLElement) chat.scrollTo({ top: item.offsetTop - 16 });
+  }, [turns.length, last?.answer, last?.error]);
 
   const send = async (text: string) => {
     const question = text.trim();
     if (pending || validateQuestion(question)) return;
 
-    const history = turns
-      .filter((t) => t.answer)
-      .flatMap((t): ChatMessage[] => [
-        { role: "user", content: t.question },
-        { role: "assistant", content: t.answer! },
-      ])
-      .slice(-MAX_HISTORY_MESSAGES);
-
     const id = Date.now();
-    setTurns((prev) => [...prev, { id, question }]);
+    dispatch({ type: "ask", id, question });
     setDraft("");
-    setPending(true);
     inputRef.current?.focus();
 
-    const reply = await ask(question, history);
-    setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, ...reply } : t)));
+    const reply = await ask(question, contextFor(conversation));
+    dispatch({ type: "reply", id, reply });
     // После ошибки возвращаем вопрос в поле, если покупатель не начал новый.
     if (reply.error) setDraft((d) => d || question);
-    setPending(false);
+  };
+
+  const startOver = () => {
+    if (busy) return;
+    dispatch({ type: "reset" });
+    setDraft("");
+    inputRef.current?.focus();
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -137,7 +135,7 @@ export function ConsultantDrawer({ open, onClose }: { open: boolean; onClose: ()
     void send(draft);
   };
 
-  const lastDraftId = turns.filter((t) => t.draft).at(-1)?.id;
+  const lastDraftId = lastDraftTurn(conversation)?.id;
 
   return (
     <dialog ref={ref} className="drawer" onClick={onBackdropClick} aria-labelledby="consultant-title">
@@ -148,6 +146,15 @@ export function ConsultantDrawer({ open, onClose }: { open: boolean; onClose: ()
             <CloseIcon />
           </button>
         </header>
+
+        {turns.length > 0 && (
+          <div className="chat-bar">
+            <span className="muted">Помню последние {MAX_CONTEXT_MESSAGES} сообщений</span>
+            <button type="button" className="btn btn-text" onClick={startOver} disabled={busy}>
+              Новый разговор
+            </button>
+          </div>
+        )}
 
         {turns.length === 0 ? (
           <div className="chat chat-empty">
@@ -164,6 +171,11 @@ export function ConsultantDrawer({ open, onClose }: { open: boolean; onClose: ()
                 </li>
               ))}
             </ul>
+            {accepted.map((o, i) => (
+              <p key={i} className="order-note">
+                Принят заказ <strong className="tabular">{o.order_number}</strong> на {formatPrice(o.total)}
+              </p>
+            ))}
           </div>
         ) : (
           <ol className="chat" ref={chatRef} aria-live="polite">
@@ -180,6 +192,8 @@ export function ConsultantDrawer({ open, onClose }: { open: boolean; onClose: ()
                 {t.draft && (
                   <OrderDraftCard
                     draft={t.draft}
+                    state={t.draftState}
+                    onEvent={(event) => dispatch({ type: "draft", id: t.id, event })}
                     replaced={t.id !== lastDraftId}
                     onBackToChat={() => inputRef.current?.focus()}
                   />
