@@ -9,8 +9,10 @@ import {
   type ConsultantReply,
   type ToolLogEntry,
 } from "../lib/consultant";
-import { formatPrice, pluralize } from "../lib/format";
+import { pluralize } from "../lib/format";
+import type { OrderDraft } from "../lib/order";
 import { ChatIcon, CloseIcon, SendIcon } from "./Icons";
+import { OrderDraftCard, OrderLines } from "./OrderDraftCard";
 
 interface Turn {
   id: number;
@@ -19,14 +21,16 @@ interface Turn {
   error?: string;
   /** undefined — сервер ещё не прислал журнал. */
   log?: ToolLogEntry[];
+  draft?: OrderDraft;
+  corrected?: true;
 }
 
-const examples = ["Что подарить любителю кофе до 10 000 ₸?", "Какой чай у вас есть?", "Посчитай два зелёных чая и один френч-пресс"];
+const examples = ["Что подарить любителю кофе до 10 000 ₸?", "Какой чай у вас есть?", "Собери заказ: 2 зелёных листовых чая и френч-пресс 800 мл"];
 
 const REQUEST_TIMEOUT = 90_000;
 
 /** Вопрос серверу. Сетевые сбои превращаются в понятный текст ошибки. */
-async function ask(question: string, history: ChatMessage[]): Promise<Pick<Turn, "answer" | "error" | "log">> {
+async function ask(question: string, history: ChatMessage[]): Promise<Omit<Turn, "id" | "question">> {
   try {
     const res = await fetch("/api/consultant", {
       method: "POST",
@@ -52,26 +56,13 @@ function LogEntry({ entry }: { entry: ToolLogEntry }) {
           Код вернул: {entry.count} {pluralize(entry.count, ["товар", "товара", "товаров"])}
         </p>
       )}
-      {entry.order && (
-        <dl className="log-order tabular">
-          {entry.order.lines.map((l) => (
-            <div key={l.name}>
-              <dt>
-                {l.name} × {l.quantity}
-              </dt>
-              <dd>{formatPrice(l.line_total)}</dd>
-            </div>
-          ))}
-          <div>
-            <dt>Доставка</dt>
-            <dd>{entry.order.delivery === 0 ? "Бесплатно" : formatPrice(entry.order.delivery)}</dd>
-          </div>
-          <div className="log-total">
-            <dt>Итого</dt>
-            <dd>{formatPrice(entry.order.total)}</dd>
-          </div>
-        </dl>
+      {entry.check && (
+        <p>
+          Найдено в каталоге: {entry.check.found} из {entry.check.requested}
+        </p>
       )}
+      {entry.order && <OrderLines order={entry.order} />}
+      {entry.name === "prepare_order" && entry.order && <p>Черновик подготовлен</p>}
       {entry.error && <p className="log-error">Не выполнено: {entry.error}</p>}
     </li>
   );
@@ -146,6 +137,8 @@ export function ConsultantDrawer({ open, onClose }: { open: boolean; onClose: ()
     void send(draft);
   };
 
+  const lastDraftId = turns.filter((t) => t.draft).at(-1)?.id;
+
   return (
     <dialog ref={ref} className="drawer" onClick={onBackdropClick} aria-labelledby="consultant-title">
       <div className="drawer-panel">
@@ -161,7 +154,7 @@ export function ConsultantDrawer({ open, onClose }: { open: boolean; onClose: ()
             <span className="empty-icon">
               <ChatIcon width={30} height={30} />
             </span>
-            <p className="muted">Подберу кофе, чай или оборудование и посчитаю стоимость заказа.</p>
+            <p className="muted">Подберу кофе, чай или оборудование и соберу черновик заказа.</p>
             <ul>
               {examples.map((q) => (
                 <li key={q}>
@@ -181,6 +174,16 @@ export function ConsultantDrawer({ open, onClose }: { open: boolean; onClose: ()
                   {t.question}
                 </p>
                 {t.answer && <p className="chat-answer">{t.answer}</p>}
+                {t.corrected && (
+                  <p className="order-note">Ответ модели заменён кодом: из него можно было понять, что заказ уже принят.</p>
+                )}
+                {t.draft && (
+                  <OrderDraftCard
+                    draft={t.draft}
+                    replaced={t.id !== lastDraftId}
+                    onBackToChat={() => inputRef.current?.focus()}
+                  />
+                )}
                 {t.error && (
                   <p className="chat-error" role="alert">
                     {t.error}

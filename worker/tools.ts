@@ -1,6 +1,9 @@
 import { categories, getCategory, getProduct, products } from "../src/data/products";
 import { MAX_QUANTITY, summarizeCart } from "../src/lib/cart";
+import { MAX_ORDER_QUANTITY, type OrderTotals } from "../src/lib/order";
 import type { CartItem, CategoryId } from "../src/types";
+import { isPlainObject, unknownKeys, type Args } from "./args";
+import { buildOrder, type ItemCheck } from "./order";
 
 /*
  * Функции, которые может запросить модель. Модель только называет функцию
@@ -79,6 +82,44 @@ export const toolDefinitions = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "prepare_order",
+      description:
+        "Готовит черновик заказа по товарам и их количеству из каталога магазина. Вызывай, когда покупатель просит подготовить или собрать заказ. Не оформляй заказ самостоятельно: черновик должен подтвердить покупатель на сайте. Цены и суммы рассчитывает только код",
+      parameters: {
+        type: "object",
+        properties: {
+          items: {
+            type: "array",
+            minItems: 1,
+            maxItems: MAX_ORDER_LINES,
+            description: "Товары, которые назвал покупатель",
+            items: {
+              type: "object",
+              properties: {
+                name: {
+                  type: "string",
+                  description: "Точное название товара (name) из результата find_products",
+                },
+                quantity: {
+                  type: "integer",
+                  minimum: 1,
+                  maximum: MAX_ORDER_QUANTITY,
+                  description: `Количество, которое назвал покупатель: целое число от 1 до ${MAX_ORDER_QUANTITY}`,
+                },
+              },
+              required: ["name", "quantity"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["items"],
+        additionalProperties: false,
+      },
+    },
+  },
 ] as const;
 
 export interface FoundProduct {
@@ -108,25 +149,22 @@ export interface OrderTotalResult {
   total: number;
 }
 
+/** Черновик готов. Поле status напоминает модели, что заказ ещё не принят. */
+export interface PreparedOrderResult extends OrderTotals {
+  ok: true;
+  currency: "KZT";
+  status: "draft_not_confirmed";
+  note: string;
+}
+
 export interface ToolError {
   ok: false;
   error: string;
 }
 
-export type ToolResult = FindProductsResult | OrderTotalResult | ToolError;
-
-type Args = Record<string, unknown>;
+export type ToolResult = FindProductsResult | OrderTotalResult | PreparedOrderResult | ToolError;
 
 const fail = (error: string): ToolError => ({ ok: false, error });
-
-export function isPlainObject(value: unknown): value is Args {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function unknownKeys(args: Args, allowed: string[]): string | null {
-  const extra = Object.keys(args).filter((k) => !allowed.includes(k));
-  return extra.length > 0 ? `Лишние поля: ${extra.join(", ")}. Допустимы только: ${allowed.join(", ")}` : null;
-}
 
 export function findProducts(args: Args): FindProductsResult | ToolError {
   const extra = unknownKeys(args, ["category", "max_price"]);
@@ -221,13 +259,43 @@ export function calculateOrderTotal(args: Args): OrderTotalResult | ToolError {
   };
 }
 
+export interface PrepareOutcome {
+  result: PreparedOrderResult | ToolError;
+  check?: ItemCheck;
+  needsBuyer: boolean;
+}
+
+/** Только готовит черновик: подтверждения среди функций модели нет. */
+export function prepareOrder(args: Args): PrepareOutcome {
+  const extra = unknownKeys(args, ["items"]);
+  if (extra) return { result: fail(`${extra}. Цены и суммы рассчитывает только код`), needsBuyer: false };
+
+  const order = buildOrder(args.items);
+  if (!order.ok) {
+    return { result: fail(`Черновик не создан. ${order.error}`), check: order.check, needsBuyer: order.needsBuyer };
+  }
+  return {
+    result: {
+      ok: true,
+      currency: "KZT",
+      status: "draft_not_confirmed",
+      note: "Это только черновик. Заказ не принят, пока покупатель не нажмёт «Подтвердить» в карточке под ответом",
+      ...order.totals,
+    },
+    check: order.check,
+    needsBuyer: false,
+  };
+}
+
 export function runTool(name: string, args: Args): ToolResult {
   switch (name) {
     case "find_products":
       return findProducts(args);
     case "calculate_order_total":
       return calculateOrderTotal(args);
+    case "prepare_order":
+      return prepareOrder(args).result;
     default:
-      return fail("Такой функции нет. Доступны find_products и calculate_order_total");
+      return fail("Такой функции нет. Доступны find_products, calculate_order_total и prepare_order");
   }
 }

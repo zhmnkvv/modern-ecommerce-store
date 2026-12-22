@@ -39,7 +39,7 @@ describe("askConsultant", () => {
     expect(ai.requests).toHaveLength(1);
     expect(ai.requests[0].model).toBe(MODEL);
     expect(ai.requests[0].input).toMatchObject({ tool_choice: "auto" });
-    expect(ai.requests[0].input.tools).toHaveLength(2);
+    expect(ai.requests[0].input.tools).toHaveLength(3);
   });
 
   it("выполняет функцию, возвращает результат модели и пишет журнал", async () => {

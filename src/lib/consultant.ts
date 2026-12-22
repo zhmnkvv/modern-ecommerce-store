@@ -1,3 +1,5 @@
+import type { OrderDraft, OrderTotals } from "./order";
+
 /** Договор между панелью консультанта и Worker: лимиты и форма ответа API. */
 
 export const MAX_QUESTION_LENGTH = 500;
@@ -10,13 +12,6 @@ export interface ChatMessage {
   content: string;
 }
 
-export interface OrderSummary {
-  lines: { name: string; quantity: number; line_total: number }[];
-  goods_total: number;
-  delivery: number;
-  total: number;
-}
-
 /** Один фактический вызов функции. Записи создаёт только Worker после выполнения. */
 export interface ToolLogEntry {
   name: string;
@@ -24,8 +19,10 @@ export interface ToolLogEntry {
   args: Record<string, unknown>;
   /** Сколько товаров вернул код (для find_products). */
   count?: number;
-  /** Результат расчёта (для calculate_order_total). */
-  order?: OrderSummary;
+  /** Результат расчёта (для calculate_order_total и prepare_order). */
+  order?: OrderTotals;
+  /** Сколько названий нашлось в каталоге (для prepare_order). */
+  check?: { found: number; requested: number };
   /** Почему код не выполнил вызов. */
   error?: string;
 }
@@ -33,6 +30,10 @@ export interface ToolLogEntry {
 export interface ConsultantReply {
   answer: string;
   log: ToolLogEntry[];
+  /** Черновик, который покупатель может подтвердить или отменить. */
+  draft?: OrderDraft;
+  /** true — ответ модели звучал так, будто заказ принят, и код его заменил. */
+  corrected?: true;
 }
 
 export interface ConsultantError {

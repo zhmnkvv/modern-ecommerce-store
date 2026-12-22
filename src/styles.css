@@ -1850,25 +1850,87 @@ dialog::backdrop {
   color: var(--sale);
 }
 
-.log-order {
+/* Состав и суммы заказа — в журнале и в карточке черновика */
+.order-lines {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
   margin: 0;
 }
 
-.log-order div {
+.order-lines div {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-.log-order dd {
+.order-lines dt {
+  min-width: 0;
+}
+
+.order-lines dt span {
+  display: block;
+  font-size: var(--text-caption);
+}
+
+.order-lines dd {
   margin: 0;
   white-space: nowrap;
 }
 
-.log-total {
+.order-subtotal {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.order-total {
   font-weight: 600;
+}
+
+.order-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.order-card h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.order-card.is-accepted h3 svg {
+  color: var(--accent);
+}
+
+.order-card .btn-text {
+  padding: 0;
+}
+
+.order-error {
+  color: var(--sale);
+}
+
+.order-note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.order-actions .btn {
+  flex: 1 1 130px;
+}
+
+.order-actions .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .chat-form {

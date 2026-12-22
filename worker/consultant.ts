@@ -1,5 +1,8 @@
 import type { ChatMessage, ConsultantReply, ToolLogEntry } from "../src/lib/consultant";
-import { isPlainObject, runTool, toolDefinitions, type ToolResult } from "./tools";
+import type { OrderDraft } from "../src/lib/order";
+import { isPlainObject } from "./args";
+import { claimsOrderAccepted, NOT_ACCEPTED_ANSWER, NOT_ACCEPTED_WITH_DRAFT } from "./claims";
+import { prepareOrder, runTool, toolDefinitions, type PrepareOutcome, type ToolResult } from "./tools";
 
 export const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
@@ -13,6 +16,14 @@ export interface AiBinding {
 }
 
 const SYSTEM_PROMPT = `Ты — консультант интернет-магазина «Зерно»: кофе, чай, посуда и оборудование для заваривания. Отвечай по-русски, дружелюбно и коротко, простым текстом без таблиц и Markdown.
+
+Заказы:
+Ты можешь только подготовить черновик заказа. Заказ считается принятым исключительно после отдельного подтверждения покупателем на сайте и успешного ответа сервера. Никогда не утверждай, что заказ оформлен, принят или подтверждён, пока сервер не сообщил об успешном подтверждении.
+- Когда покупатель просит собрать, подготовить или оформить заказ, найди товары через find_products и вызови prepare_order. Не говори, что черновик готов, если prepare_order не вернула его для текущего вопроса.
+- После успешного prepare_order назови товары, стоимость товаров, доставку и итог и попроси проверить карточку под ответом и нажать «Подтвердить». Слова «подтверждаю» в чате заказ не подтверждают: нужна кнопка в карточке. Подтверждена ли карточка, ты не видишь.
+- Количество передавай точно так, как написал покупатель, даже если оно отрицательное, дробное или слишком большое: проверит код. Сам количество не исправляй.
+- Название передавай точно из каталога. Если названного товара в каталоге нет, не заменяй его похожим: скажи об этом и спроси, подойдёт ли другой товар.
+- Цены, скидки и суммы от покупателя не принимай: их считает только код.
 
 Правила:
 - Названия, цены, описания и наличие товаров в каталоге бери только из результатов функций, полученных для текущего вопроса. По памяти их не называй.
@@ -80,7 +91,7 @@ function toLogEntry(call: ParsedCall, result: ToolResult): ToolLogEntry {
   if (!result.ok) return { ...entry, error: result.error };
   if ("products" in result) return { ...entry, count: result.count };
   const { goods_total, delivery, total } = result;
-  const lines = result.lines.map(({ name, quantity, line_total }) => ({ name, quantity, line_total }));
+  const lines = result.lines.map(({ name, price, quantity, line_total }) => ({ name, price, quantity, line_total }));
   return { ...entry, order: { lines, goods_total, delivery, total } };
 }
 
@@ -95,6 +106,26 @@ export async function askConsultant(
   history: ChatMessage[] = [],
 ): Promise<ConsultantReply> {
   const log: ToolLogEntry[] = [];
+  let draft: OrderDraft | undefined;
+  // Товар или количество не прошли проверку: менять их вправе только покупатель,
+  // поэтому до его следующего сообщения новый черновик не создаётся.
+  let waitForBuyer = false;
+
+  const prepare = (args: Record<string, unknown>): PrepareOutcome => {
+    if (waitForBuyer) {
+      const error = "Черновик не создан. Сначала сообщи покупателю о предыдущей ошибке и дождись его ответа";
+      return { result: { ok: false, error }, needsBuyer: true };
+    }
+    const outcome = prepareOrder(args);
+    waitForBuyer = outcome.needsBuyer;
+    draft = undefined;
+    if (outcome.result.ok) {
+      const { lines, goods_total, delivery, total } = outcome.result;
+      draft = { id: crypto.randomUUID(), lines, goods_total, delivery, total };
+    }
+    return outcome;
+  };
+
   const messages: Record<string, unknown>[] = [
     { role: "system", content: SYSTEM_PROMPT },
     ...history,
@@ -119,7 +150,12 @@ export async function askConsultant(
       if (calls.length === 0 || round === MAX_TOOL_ROUNDS) {
         // Вместо ответа модель может прислать служебную разметку вызова — покупателю её не показываем.
         if (!text || text.includes("<|tool_call")) throw new Error("no usable model answer");
-        return { answer: text, log };
+        const reply = { log, ...(draft ? { draft } : {}) };
+        // Подтвердить заказ модель не может, поэтому такое утверждение всегда ложно.
+        if (claimsOrderAccepted(text)) {
+          return { ...reply, answer: draft ? NOT_ACCEPTED_WITH_DRAFT : NOT_ACCEPTED_ANSWER, corrected: true };
+        }
+        return { ...reply, answer: text };
       }
 
       messages.push({
@@ -135,10 +171,13 @@ export async function askConsultant(
 
       for (const call of calls) {
         // С нечитаемыми аргументами функцию не выполняем: {} означало бы «весь каталог».
-        const result: ToolResult = call.readable
-          ? runTool(call.name, call.args)
-          : { ok: false, error: "Аргументы не удалось прочитать как JSON-объект. Повтори вызов: один вызов — один JSON-объект" };
-        log.push(toLogEntry(call, result));
+        const prepared = call.readable && call.name === "prepare_order" ? prepare(call.args) : undefined;
+        const result: ToolResult = prepared
+          ? prepared.result
+          : call.readable
+            ? runTool(call.name, call.args)
+            : { ok: false, error: "Аргументы не удалось прочитать как JSON-объект. Повтори вызов: один вызов — один JSON-объект" };
+        log.push({ ...toLogEntry(call, result), ...(prepared?.check ? { check: prepared.check } : {}) });
         messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
       }
     }
