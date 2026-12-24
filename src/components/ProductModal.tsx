@@ -44,6 +44,7 @@ export function ProductModal({ product, onClose, onAdded, onOpenProduct }: Produ
           <div className="modal-media">
             <ProductImage
               key={product.id}
+              productId={product.id}
               photoId={product.image}
               alt={product.imageAlt}
               sizes="(min-width: 960px) 480px, 100vw"
@@ -103,7 +104,7 @@ export function ProductModal({ product, onClose, onAdded, onOpenProduct }: Produ
                     const inCart = quantityOf(r.id) > 0;
                     return (
                       <li key={r.id} className="related-item">
-                        <ProductImage photoId={r.image} alt="" sizes="56px" widths={[120, 180]} />
+                        <ProductImage productId={r.id} photoId={r.image} alt="" sizes="56px" widths={[120, 180]} />
                         <span>
                           <button type="button" className="related-name" onClick={() => onOpenProduct(r)}>
                             {r.name}

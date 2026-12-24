@@ -67,7 +67,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
             </span>
             <h3>Корзина пуста</h3>
             <p className="muted">Добавьте кофе или что-нибудь для заваривания — товары появятся здесь.</p>
-            <a href="#catalog" className="btn btn-primary" onClick={close}>
+            <a href="/#catalog" className="btn btn-primary" onClick={close}>
               Перейти в каталог
             </a>
             {cleared && cleared.length > 0 && (
@@ -99,7 +99,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
             <ul className="cart-list">
               {lines.map(({ product, quantity, total: lineTotal }) => (
                 <li key={product.id} className="cart-item">
-                  <ProductImage photoId={product.image} alt={product.imageAlt} sizes="80px" widths={[160, 240]} className="cart-thumb" />
+                  <ProductImage productId={product.id} photoId={product.image} alt={product.imageAlt} sizes="80px" widths={[160, 240]} className="cart-thumb" />
                   <div className="cart-item-body">
                     <div className="cart-item-top">
                       <h3 className="cart-item-name">{product.name}</h3>

@@ -18,13 +18,16 @@ export function Footer() {
           <h2 id="footer-shop">Магазин</h2>
           <ul>
             <li>
-              <a href="#catalog">Каталог</a>
+              <a href="/#catalog">Каталог</a>
             </li>
             <li>
-              <a href="#categories">Категории</a>
+              <a href="/#categories">Категории</a>
             </li>
             <li>
-              <a href="#about">О магазине</a>
+              <a href="/#about">О магазине</a>
+            </li>
+            <li>
+              <a href="/studio">Фотостудия</a>
             </li>
           </ul>
         </nav>

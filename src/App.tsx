@@ -9,13 +9,17 @@ import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { MiniCartBar } from "./components/MiniCartBar";
 import { ProductModal } from "./components/ProductModal";
+import { StudioPage } from "./components/StudioPage";
 import { Toast, type ToastMessage } from "./components/Toast";
+import { products } from "./data/products";
+import { useRoute } from "./hooks/useRoute";
 import { useTheme } from "./hooks/useTheme";
 import type { CatalogQuery } from "./lib/catalog";
 import type { CategoryId, Product } from "./types";
 
 export default function App() {
   const { theme, toggle } = useTheme();
+  const route = useRoute();
   const [query, setQuery] = useState<CatalogQuery>({ search: "", category: "all", sort: "popular" });
   const [openProduct, setOpenProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -38,6 +42,19 @@ export default function App() {
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
+  // Смена страницы: фотостудия открывается сверху, а ссылки магазина (#catalog)
+  // прокручивают к разделу, когда он уже отрисован.
+  useEffect(() => {
+    if (route.page === "studio") {
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    const target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    target?.scrollIntoView({ block: "start" });
+  }, [route.page]);
+
+  const studioProduct = route.page === "studio" ? (products.find((p) => p.id === route.productId) ?? products[0]) : null;
+
   const closeProduct = useCallback(() => setOpenProduct(null), []);
   const closeCart = useCallback(() => setCartOpen(false), []);
   const closeConsultant = useCallback(() => setConsultantOpen(false), []);
@@ -48,7 +65,7 @@ export default function App() {
 
   return (
     <>
-      <a href="#catalog" className="skip-link">
+      <a href="/#catalog" className="skip-link">
         Перейти к каталогу
       </a>
       <Header
@@ -56,12 +73,19 @@ export default function App() {
         onToggleTheme={toggle}
         onOpenCart={openCart}
         onOpenConsultant={() => setConsultantOpen(true)}
+        onStudio={route.page === "studio"}
       />
       <main id="top">
-        <Hero />
-        <CategoryTiles onSelect={selectCategory} />
-        <Catalog query={query} onQueryChange={updateQuery} onOpenProduct={setOpenProduct} onAdded={showAdded} />
-        <About />
+        {studioProduct ? (
+          <StudioPage product={studioProduct} />
+        ) : (
+          <>
+            <Hero />
+            <CategoryTiles onSelect={selectCategory} />
+            <Catalog query={query} onQueryChange={updateQuery} onOpenProduct={setOpenProduct} onAdded={showAdded} />
+            <About />
+          </>
+        )}
       </main>
       <Footer />
       <MiniCartBar onOpenCart={openCart} hidden={cartOpen} />

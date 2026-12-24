@@ -1995,6 +1995,272 @@ dialog::backdrop {
   font-size: var(--text-caption);
 }
 
+/* ——— Фотостудия ——— */
+.nav-link[aria-current="page"] {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+}
+
+.studio h1 {
+  font-size: var(--text-h1);
+}
+
+.studio-layout {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.studio-editor {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.studio-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.studio-field select,
+.studio-field textarea,
+.studio-side-pick select {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.studio-field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.studio-field :is(select, textarea):focus-visible,
+.studio-side-pick select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.studio-counter {
+  justify-self: end;
+}
+
+.studio-status {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.studio-locked-title {
+  font-size: var(--text-h3);
+}
+
+.studio-status.is-error {
+  border-color: var(--sale);
+}
+
+.studio-status dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.studio-status dd {
+  margin: var(--space-1) 0 0;
+}
+
+.studio-prompt {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.studio-prompt.is-en {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.studio-prompt .is-added {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+}
+
+.studio-ok {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--text);
+}
+
+.studio-ok svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--accent);
+}
+
+.studio-guard summary,
+.studio-side details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.studio-guard[open] {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.studio-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.studio-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.studio-side-pick {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.studio-side-pick select {
+  min-height: 44px;
+  padding-block: var(--space-2);
+}
+
+.studio-frame {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-lg);
+}
+
+.studio-side figcaption {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.studio-history {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-7);
+}
+
+.studio-versions {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-version {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.studio-version.is-current {
+  border-color: var(--accent);
+}
+
+.studio-thumb {
+  display: block;
+  align-self: start;
+  width: 88px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.studio-thumb img,
+.studio-thumb .img-frame {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+div.studio-thumb {
+  cursor: default;
+}
+
+.studio-version-body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.studio-version-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-base);
+}
+
+.studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.studio-actions .btn-text {
+  min-height: 40px;
+  padding: 0;
+}
+
+.studio-confirm {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+}
+
+@media (min-width: 960px) {
+  .studio-layout {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .studio-versions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .studio-version {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+
+  .studio-thumb {
+    width: 112px;
+  }
+}
+
 /* ——— Мини-панель корзины (только телефон) ——— */
 .mini-cart {
   position: fixed;

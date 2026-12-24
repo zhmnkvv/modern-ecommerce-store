@@ -26,6 +26,7 @@ export function ProductCard({ product, onOpen, onAdded }: ProductCardProps) {
       <div className="product-media">
         <button type="button" className="product-media-link" onClick={() => onOpen(product)} aria-label={`Подробнее: ${product.name}`}>
           <ProductImage
+            productId={product.id}
             photoId={product.image}
             alt={product.imageAlt}
             sizes="(min-width: 1240px) 280px, (min-width: 960px) 24vw, (min-width: 600px) 31vw, 50vw"

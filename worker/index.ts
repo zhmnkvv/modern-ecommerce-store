@@ -3,8 +3,10 @@ import { MAX_ORDER_QUANTITY, type AcceptedOrder } from "../src/lib/order";
 import { isPlainObject, unknownKeys } from "./args";
 import { askConsultant, ConsultantFailure, type AiBinding } from "./consultant";
 import { buildOrder, orderNumber } from "./order";
+import { verifyAccess, type AccessEnv, type WorkerContext } from "./access";
+import { handlePublicPhotos, handleStudio, type StudioEnv } from "./studio";
 
-export interface Env {
+export interface Env extends StudioEnv, AccessEnv {
   AI: AiBinding;
   CONSULTANT_LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
@@ -102,10 +104,17 @@ async function handleConfirm(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: WorkerContext): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === "/api/consultant") return handleConsultant(request, env);
     if (pathname === "/api/orders/confirm") return handleConfirm(request, env);
+    if (pathname.startsWith("/api/photos/")) return handlePublicPhotos(request, env);
+    // Фотостудия — только после входа через Cloudflare Access, проверка здесь, на сервере.
+    if (pathname === "/api/studio" || pathname.startsWith("/api/studio/")) {
+      const access = await verifyAccess(request, env, ctx);
+      if (!access.ok) return json({ error: access.error }, access.status);
+      return handleStudio(request, env);
+    }
     return json({ error: "Не найдено" }, 404);
   },
 };

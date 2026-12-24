@@ -6,12 +6,15 @@ import "@fontsource-variable/literata";
 import "@fontsource-variable/golos-text";
 import App from "./App";
 import { CartProvider } from "./state/CartContext";
+import { PhotoProvider } from "./state/PhotoContext";
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <CartProvider>
-      <App />
+      <PhotoProvider>
+        <App />
+      </PhotoProvider>
     </CartProvider>
   </StrictMode>,
 );

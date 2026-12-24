@@ -4,9 +4,10 @@ import { useCart } from "../state/CartContext";
 import { BagIcon, ChatIcon, CloseIcon, MenuIcon, MoonIcon, SunIcon } from "./Icons";
 
 const navLinks = [
-  { href: "#catalog", label: "Каталог" },
-  { href: "#categories", label: "Категории" },
-  { href: "#about", label: "О магазине" },
+  { href: "/#catalog", label: "Каталог" },
+  { href: "/#categories", label: "Категории" },
+  { href: "/#about", label: "О магазине" },
+  { href: "/studio", label: "Фотостудия" },
 ];
 
 interface HeaderProps {
@@ -14,11 +15,12 @@ interface HeaderProps {
   onToggleTheme: () => void;
   onOpenCart: () => void;
   onOpenConsultant: () => void;
+  onStudio: boolean;
 }
 
 export function Logo() {
   return (
-    <a href="#top" className="logo" aria-label="Зерно — на главную">
+    <a href="/#top" className="logo" aria-label="Зерно — на главную">
       <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
         <rect width="32" height="32" rx="9" className="logo-bg" />
         <ellipse cx="16" cy="16" rx="7" ry="10" fill="none" className="logo-mark" strokeWidth="2.4" transform="rotate(30 16 16)" />
@@ -29,7 +31,7 @@ export function Logo() {
   );
 }
 
-export function Header({ theme, onToggleTheme, onOpenCart, onOpenConsultant }: HeaderProps) {
+export function Header({ theme, onToggleTheme, onOpenCart, onOpenConsultant, onStudio }: HeaderProps) {
   const { count } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -64,7 +66,13 @@ export function Header({ theme, onToggleTheme, onOpenCart, onOpenConsultant }: H
 
         <nav className={`nav ${menuOpen ? "is-open" : ""}`} id="main-nav" aria-label="Основная навигация">
           {navLinks.map((l) => (
-            <a key={l.href} href={l.href} className="nav-link" onClick={() => setMenuOpen(false)}>
+            <a
+              key={l.href}
+              href={l.href}
+              className="nav-link"
+              aria-current={onStudio && l.href === "/studio" ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
               {l.label}
             </a>
           ))}
