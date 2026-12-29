@@ -6,15 +6,17 @@ import {
   PRODUCT_GUARD,
   validateStudioPrompt,
   type StudioError,
+  type StudioTab,
   type StudioHistory,
   type StudioVersion,
   type TranslationReply,
 } from "../lib/studio";
-import { selectStudioProduct } from "../hooks/useRoute";
+import { selectStudioProduct, selectStudioTab } from "../hooks/useRoute";
 import { usePhotos } from "../state/PhotoContext";
 import type { Product } from "../types";
 import { CheckIcon } from "./Icons";
 import { ProductImage } from "./ProductImage";
+import { TournamentPanel } from "./TournamentPanel";
 
 /*
  * Фотостудия: выбрать товар, написать промпт по-русски, получить версию фото,
@@ -137,7 +139,40 @@ function Side({
   );
 }
 
-export function StudioPage({ product }: { product: Product }) {
+const TABS: { id: StudioTab; label: string }[] = [
+  { id: "versions", label: "Фото товара" },
+  { id: "tournament", label: "Турнир картинок" },
+];
+
+export function StudioPage({ product, tab = "versions" }: { product: Product; tab?: StudioTab }) {
+  return (
+    <section className="section container studio" aria-labelledby="studio-title">
+      <div className="section-head">
+        <h1 id="studio-title">Фотостудия</h1>
+        <p className="muted">Новые фото товаров с помощью ИИ: товар остаётся тем же, меняется сцена</p>
+      </div>
+      <nav className="studio-tabs" aria-label="Разделы фотостудии">
+        {TABS.map((t) => (
+          <a
+            key={t.id}
+            href={t.id === "tournament" ? `/studio?product=${product.id}&tab=tournament` : `/studio?product=${product.id}`}
+            className={`studio-tab ${t.id === tab ? "is-active" : ""}`}
+            aria-current={t.id === tab ? "page" : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              selectStudioTab(product.id, t.id);
+            }}
+          >
+            {t.label}
+          </a>
+        ))}
+      </nav>
+      {tab === "tournament" ? <TournamentPanel product={product} /> : <VersionsPanel product={product} />}
+    </section>
+  );
+}
+
+function VersionsPanel({ product }: { product: Product }) {
   const { setPhoto } = usePhotos();
   const [history, setHistory] = useState<History>({ status: "loading" });
   const [prompt, setPrompt] = useState("");
@@ -235,12 +270,7 @@ export function StudioPage({ product }: { product: Product }) {
     );
 
   return (
-    <section className="section container studio" aria-labelledby="studio-title">
-      <div className="section-head">
-        <h1 id="studio-title">Фотостудия</h1>
-        <p className="muted">Новые фото товаров с помощью ИИ: товар остаётся тем же, меняется сцена</p>
-      </div>
-
+    <>
       <div className="studio-layout">
         <div className="studio-editor">
           <label className="studio-field">
@@ -451,6 +481,6 @@ export function StudioPage({ product }: { product: Product }) {
           {versions.length === 0 && <p className="muted">Версий пока нет: напишите промпт и нажмите «Создать».</p>}
         </div>
       )}
-    </section>
+    </>
   );
 }

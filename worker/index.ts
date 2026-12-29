@@ -5,6 +5,7 @@ import { askConsultant, ConsultantFailure, type AiBinding } from "./consultant";
 import { buildOrder, orderNumber } from "./order";
 import { verifyAccess, type AccessEnv, type WorkerContext } from "./access";
 import { handlePublicPhotos, handleStudio, type StudioEnv } from "./studio";
+import { handleTournaments } from "./tournament";
 
 export interface Env extends StudioEnv, AccessEnv {
   AI: AiBinding;
@@ -113,6 +114,9 @@ export default {
     if (pathname === "/api/studio" || pathname.startsWith("/api/studio/")) {
       const access = await verifyAccess(request, env, ctx);
       if (!access.ok) return json({ error: access.error }, access.status);
+      if (pathname === "/api/studio/tournaments" || pathname.startsWith("/api/studio/tournaments/")) {
+        return handleTournaments(request, env);
+      }
       return handleStudio(request, env);
     }
     return json({ error: "Не найдено" }, 404);

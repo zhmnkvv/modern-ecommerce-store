@@ -77,7 +77,7 @@ export default function App() {
       />
       <main id="top">
         {studioProduct ? (
-          <StudioPage product={studioProduct} />
+          <StudioPage product={studioProduct} tab={route.page === "studio" ? (route.tab ?? "versions") : "versions"} />
         ) : (
           <>
             <Hero />

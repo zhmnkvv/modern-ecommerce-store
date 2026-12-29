@@ -10,16 +10,8 @@ export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const OUTPUT_WIDTH = 768;
 export const OUTPUT_HEIGHT = 960;
 
-/**
- * Правила, которые сервер добавляет к каждому английскому промпту. Их показывает
- * и страница, чтобы было видно, что именно получает модель.
- */
-export const PRODUCT_GUARD = [
-  "The product from the input image must stay exactly the same: the same shape, proportions, colors, materials, packaging, label and logo.",
-  "Do not redraw, recolor, distort or crop the product; keep the whole product fully visible.",
-  "Do not add new text or logos.",
-  "Change only the scene around the product as described above.",
-].join(" ");
+/** Общие правила фотостудии живут в studio-rules.ts; PRODUCT_GUARD — они одним абзацем. */
+export { PRODUCT_GUARD } from "./studio-rules";
 
 export const VERSION_ID = /^[0-9a-z]{9}[0-9a-f]{6}$/;
 
@@ -79,16 +71,27 @@ export function addedLines(previous: string, next: string): Set<number> {
   return added;
 }
 
-export type Route = { page: "shop" } | { page: "studio"; productId?: string };
+export type StudioTab = "versions" | "tournament";
+
+export type Route = { page: "shop" } | { page: "studio"; productId?: string; tab?: StudioTab };
 
 /**
  * Фотостудия живёт по настоящему адресу /studio, а не после #: Cloudflare Access
  * проверяет только путь, а часть после # до сервера не доходит.
+ * Турнир картинок — та же страница с ?tab=tournament.
  */
 export function parseRoute(pathname: string, search = ""): Route {
   if (pathname.replace(/\/+$/, "") !== "/studio") return { page: "shop" };
-  const product = new URLSearchParams(search).get("product");
-  return { page: "studio", productId: product && /^[a-z0-9-]{1,64}$/.test(product) ? product : undefined };
+  const params = new URLSearchParams(search);
+  const product = params.get("product");
+  const productId = product && /^[a-z0-9-]{1,64}$/.test(product) ? product : undefined;
+  return params.get("tab") === "tournament" ? { page: "studio", productId, tab: "tournament" } : { page: "studio", productId };
 }
 
-export const studioUrl = (productId?: string) => (productId ? `/studio?product=${productId}` : "/studio");
+export function studioUrl(productId?: string, tab?: StudioTab): string {
+  const params = new URLSearchParams();
+  if (productId) params.set("product", productId);
+  if (tab === "tournament") params.set("tab", tab);
+  const query = params.toString();
+  return query ? `/studio?${query}` : "/studio";
+}

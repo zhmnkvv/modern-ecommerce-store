@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { parseRoute, studioUrl, type Route } from "../lib/studio";
+import { parseRoute, studioUrl, type Route, type StudioTab } from "../lib/studio";
 
 const current = () => parseRoute(location.pathname, location.search);
 
@@ -25,8 +25,15 @@ export function useRoute(): Route {
   return route;
 }
 
-/** Сменить товар в фотостудии без перезагрузки страницы. */
+/** Сменить товар в фотостудии без перезагрузки страницы; вкладка остаётся та же. */
 export function selectStudioProduct(productId: string) {
-  history.replaceState(null, "", studioUrl(productId));
+  const route = current();
+  history.replaceState(null, "", studioUrl(productId, route.page === "studio" ? route.tab : undefined));
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+/** Переключить вкладку фотостудии: версии фото или турнир картинок. */
+export function selectStudioTab(productId: string, tab: StudioTab) {
+  history.pushState(null, "", studioUrl(productId, tab));
   window.dispatchEvent(new PopStateEvent("popstate"));
 }

@@ -118,6 +118,10 @@ describe("API фотостудии без входа", () => {
     ["GET", "/api/studio/images/0my1nzomnbcd5cc"],
     ["GET", `/api/studio/download/${product}/original`],
     ["GET", "/api/studio"],
+    ["GET", "/api/studio/tournaments"],
+    ["POST", "/api/studio/tournaments", { product_id: product, prompt: "Окно" }],
+    ["GET", "/api/studio/tournaments/t0my1nzomnbcd5cc"],
+    ["POST", "/api/studio/tournaments/t0my1nzomnbcd5cc/step", {}],
   ];
 
   const ai = { run: vi.fn() };

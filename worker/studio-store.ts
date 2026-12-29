@@ -1,4 +1,5 @@
 import { MAX_IMAGE_BYTES, VERSION_ID } from "../src/lib/studio";
+import type { Tournament, TournamentSummary } from "../src/lib/tournament";
 
 /*
  * Хранение фотостудии в Cloudflare KV. Ключи:
@@ -8,6 +9,12 @@ import { MAX_IMAGE_BYTES, VERSION_ID } from "../src/lib/studio";
  *   main:<productId>                — какая версия стоит на сайте; нет ключа — исходное фото
  *   site:main                       — все заменённые фото одним ключом {productId: versionId}
  *   translation:<uuid>              — перевод промпта, живёт 10 минут до генерации
+ *   tournament:<id>                 — турнир картинок целиком: ветки, промпты, проверки, голоса (JSON)
+ *   tournaments                     — список турниров, новые первыми (JSON)
+ *   tournaments:day:<YYYY-MM-DD>    — сколько турниров начато за день (лимит нейронов)
+ *
+ * Картинки турнира лежат под теми же ключами image:<id>, что и версии, но в
+ * историю версий товара не попадают: это черновики для сравнения.
  *
  * Зачем index и site:main, если есть list(): в настоящем KV list() видит новые
  * ключи с задержкой до 60 секунд, а get() по известному ключу — сразу. Без индекса
@@ -176,4 +183,44 @@ export class PhotoStore {
     }
     return result;
   }
+
+  /** Картинка без версии — для турнира. */
+  async saveImage(id: string, productId: string, image: Uint8Array, contentType: string): Promise<void> {
+    if (!VERSION_ID.test(id)) throw new Error("bad image id");
+    if (image.byteLength > MAX_IMAGE_BYTES) throw new RangeError("image too large");
+    await guard(() => this.kv.put(`image:${id}`, image, { metadata: { product_id: productId, content_type: contentType, kind: "tournament" } }));
+  }
+
+  async getTournament(id: string): Promise<Tournament | null> {
+    if (!TOURNAMENT_ID.test(id)) return null;
+    const raw = await guard(() => this.kv.get(`tournament:${id}`, "text"));
+    return raw ? (JSON.parse(raw) as Tournament) : null;
+  }
+
+  saveTournament(t: Tournament): Promise<void> {
+    return guard(() => this.kv.put(`tournament:${t.id}`, JSON.stringify(t)));
+  }
+
+  async listTournaments(): Promise<TournamentSummary[]> {
+    const raw = await guard(() => this.kv.get("tournaments", "text"));
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? (list as TournamentSummary[]) : [];
+  }
+
+  /** Обновить строку турнира в списке (или добавить новую в начало). */
+  async putSummary(summary: TournamentSummary): Promise<void> {
+    const list = (await this.listTournaments()).filter((t) => t.id !== summary.id);
+    await guard(() => this.kv.put("tournaments", JSON.stringify([summary, ...list].slice(0, MAX_TOURNAMENTS_LISTED))));
+  }
+
+  /** Счётчик турниров за день. Возвращает новое значение. */
+  async countTournamentToday(day: string): Promise<number> {
+    const key = `tournaments:day:${day}`;
+    const count = Number((await guard(() => this.kv.get(key, "text"))) ?? 0) + 1;
+    await guard(() => this.kv.put(key, String(count), { expirationTtl: 2 * 24 * 3600 }));
+    return count;
+  }
 }
+
+export const TOURNAMENT_ID = /^t[0-9a-z]{9}[0-9a-f]{6}$/;
+const MAX_TOURNAMENTS_LISTED = 60;

@@ -82,7 +82,7 @@ export async function translatePrompt(ai: AiBinding, ru: string): Promise<string
 }
 
 /** Текст для Flux: перевод покупателя и постоянные правила сохранения товара. */
-export const modelPrompt = (en: string) => `${en}\n\n${PRODUCT_GUARD}`;
+export const modelPrompt = (en: string, rules: string = PRODUCT_GUARD) => `${en}\n\n${rules}`;
 
 export interface EditedImage {
   bytes: Uint8Array<ArrayBuffer>;
@@ -115,9 +115,9 @@ export function decodeImage(base64: unknown): EditedImage {
  * Редактирование: исходное фото уходит в Flux как input_image_0 (multipart),
  * поэтому модель меняет сцену вокруг этого товара, а не рисует новый.
  */
-export async function editPhoto(ai: AiBinding, source: Uint8Array<ArrayBuffer>, en: string): Promise<EditedImage> {
+export async function editPhoto(ai: AiBinding, source: Uint8Array<ArrayBuffer>, en: string, rules: string = PRODUCT_GUARD): Promise<EditedImage> {
   const form = new FormData();
-  form.append("prompt", modelPrompt(en));
+  form.append("prompt", modelPrompt(en, rules));
   form.append("input_image_0", new Blob([source], { type: "image/jpeg" }), "source.jpg");
   form.append("width", String(OUTPUT_WIDTH));
   form.append("height", String(OUTPUT_HEIGHT));

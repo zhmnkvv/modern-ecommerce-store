@@ -25,7 +25,7 @@ export interface StudioDeps {
   fetchSource(url: string): Promise<Response>;
 }
 
-const defaultDeps: StudioDeps = { fetchSource: (url) => fetch(url) };
+export const defaultDeps: StudioDeps = { fetchSource: (url) => fetch(url) };
 
 const MAX_BODY = 4_000;
 const MAX_SOURCE_BYTES = 1024 * 1024;
@@ -48,7 +48,7 @@ export function sourceUrl(product: Product): string {
   return `https://images.unsplash.com/${product.image}?auto=format&fit=crop&w=410&h=512&q=85&fm=jpg`;
 }
 
-async function loadSource(product: Product, deps: StudioDeps): Promise<Uint8Array<ArrayBuffer>> {
+export async function loadSource(product: Product, deps: StudioDeps): Promise<Uint8Array<ArrayBuffer>> {
   const res = await deps.fetchSource(sourceUrl(product));
   const type = res.headers.get("content-type") ?? "";
   if (!res.ok || !type.startsWith("image/jpeg")) throw new ModelError("Не удалось загрузить исходное фото товара");
@@ -76,7 +76,7 @@ function view(record: VersionRecord, number: number, mainId: string | null): Stu
   };
 }
 
-async function readJson(request: Request): Promise<Record<string, unknown> | Response> {
+export async function readJson(request: Request): Promise<Record<string, unknown> | Response> {
   if (request.method !== "POST") return fail("Используйте POST", 405);
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return fail("Запрос отклонён", 403);
@@ -91,13 +91,13 @@ async function readJson(request: Request): Promise<Record<string, unknown> | Res
   }
 }
 
-async function underLimit(request: Request, env: StudioEnv): Promise<boolean> {
+export async function underLimit(request: Request, env: StudioEnv): Promise<boolean> {
   if (!env.STUDIO_LIMIT) return true;
   const key = `studio:${request.headers.get("cf-connecting-ip") ?? "local"}`;
   return (await env.STUDIO_LIMIT.limit({ key })).success;
 }
 
-function productFrom(id: unknown): Product | null {
+export function productFrom(id: unknown): Product | null {
   return typeof id === "string" && id.length <= 64 ? (getProduct(id) ?? null) : null;
 }
 
